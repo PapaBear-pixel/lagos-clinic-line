@@ -131,7 +131,7 @@ twilio/
 - ✅ Working locally: full booking conversation, tests passing, browser demo, scripted call.
 - ⚠️ **Not yet live on a real phone number** — needs Peter to create a free Twilio trial account, verify his number, and point the webhook (steps above, ~15 min, no payment). See `SUBMISSION-CHECKLIST.md`.
 - ⚠️ Conversation Relay path is implemented but **untested against Twilio's live Relay** (needs the upgraded account + $25 promo code, request before 22 Jan 2027). Gather mode is the tested live-call path.
-- ⚠️ Demo video not yet recorded; script ready in `docs/VIDEO-SCRIPT.md`.
-- ⚠️ Not yet pushed to GitHub / submitted to Devpost — Peter's steps in `SUBMISSION-CHECKLIST.md`.
+- ✅ Demo video recorded 11 Dec 2026: `video/ada-demo.mp4` (1 min 41 s, 1280×720, verified with ffprobe). Not yet uploaded to YouTube — see `SUBMISSION-CHECKLIST.md`. Script in `docs/VIDEO-SCRIPT.md`.
+- ✅ Pushed to GitHub 11 Dec 2026: https://github.com/PapaBear-pixel/lagos-clinic-line. Not yet submitted to Devpost — Peter's steps in `SUBMISSION-CHECKLIST.md`.
 
 Built solo by Peter Maduneme (PapaBear-pixel), Nigeria — eligible (Nigeria is not in the excluded list: Brazil, Quebec, Russia, Crimea, Cuba, Iran, North Korea, sanctioned territories).
