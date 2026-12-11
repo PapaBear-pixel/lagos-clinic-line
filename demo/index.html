@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ada — Lagos Clinic Line · Live Demo</title>
+<style>
+  * { box-sizing: border-box; }
+  body { font-family: system-ui, -apple-system, sans-serif; margin: 0; background: #0f172a; color: #e2e8f0; }
+  main { max-width: 640px; margin: 0 auto; padding: 24px 16px 40px; }
+  h1 { font-size: 1.4rem; margin: 0 0 4px; }
+  p.sub { color: #94a3b8; margin: 0 0 16px; }
+  #log { display: flex; flex-direction: column; gap: 10px; min-height: 260px;
+         background: #1e293b; border-radius: 12px; padding: 16px; margin-bottom: 12px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 12px; line-height: 1.45; }
+  .ada { background: #0ea5e9; color: #082f49; align-self: flex-start; }
+  .you { background: #334155; align-self: flex-end; }
+  .row { display: flex; gap: 8px; }
+  input[type=text] { flex: 1; padding: 12px; border-radius: 10px; border: 1px solid #475569;
+                     background: #0f172a; color: #e2e8f0; font-size: 1rem; }
+  button { padding: 12px 16px; border: 0; border-radius: 10px; font-size: 1rem; cursor: pointer; }
+  #send { background: #0ea5e9; color: #082f49; font-weight: 700; }
+  #mic { background: #334155; color: #e2e8f0; }
+  #mic.on { background: #dc2626; color: #fff; }
+  #reset { background: transparent; color: #94a3b8; }
+  details { margin-top: 16px; color: #94a3b8; font-size: .9rem; }
+  code { color: #7dd3fc; }
+  .try { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 8px; }
+  .try button { background: #1e293b; color: #7dd3fc; border: 1px solid #334155; font-size: .85rem; padding: 8px 10px; }
+  #bookings { margin-top: 16px; background: #1e293b; border-radius: 12px; padding: 12px 16px; font-size: .9rem; }
+</style>
+</head>
+<body>
+<main>
+  <h1>📞 Ada — Lagos Clinic Line</h1>
+  <p class="sub">Voice AI receptionist for Ikeja Community Clinic, Lagos. Twilio Voice AI Hackathon — Track 1. Try it here with no phone: type, or tap 🎙️ to speak (Chrome/Edge). Ada answers out loud.</p>
+  <div id="log"></div>
+  <div class="row">
+    <input id="input" type="text" placeholder="Say something… e.g. book an appointment with Dr Okafor tomorrow at 10am" autocomplete="off">
+    <button id="mic" title="Speak">🎙️</button>
+    <button id="send">Send</button>
+  </div>
+  <div class="try">
+    <button data-say="Hello">👋 Hello</button>
+    <button data-say="Book an appointment with Dr Okafor tomorrow at 10am">📅 Book tomorrow 10am</button>
+    <button data-say="What are your opening hours?">🕗 Opening hours</button>
+    <button data-say="How much is a malaria test?">💰 Malaria test price</button>
+    <button data-say="Do I have any bookings?">🔎 My bookings</button>
+    <button data-say="I have chest pain">🚨 Chest pain (emergency)</button>
+  </div>
+  <div class="row" style="margin-top:10px">
+    <button id="reset">↺ New call</button>
+    <button id="refresh">📋 Show my bookings</button>
+  </div>
+  <div id="bookings"></div>
+  <details>
+    <summary>How this connects to Twilio</summary>
+    <p>This page talks to the same brain (<code>POST /api/chat</code>) that answers real phone calls. On a live call, Twilio dials <code>POST /voice</code>, transcribes the caller with <code>&lt;Gather input="speech"&gt;</code>, and speaks Ada's replies with <code>&lt;Say&gt;</code>. On an upgraded account the same brain runs over Conversation Relay (<code>POST /voice-relay</code> + WebSocket). Full setup in the project <code>README.md</code>.</p>
+  </details>
+</main>
+<script>
+const log = document.getElementById('log');
+const input = document.getElementById('input');
+const phone = '+2348000000000'; // demo caller number
+function add(text, who) {
+  const d = document.createElement('div');
+  d.className = 'msg ' + who;
+  d.textContent = text;
+  log.appendChild(d);
+  log.scrollTop = log.scrollHeight;
+}
+function speak(text) {
+  if (!('speechSynthesis' in window)) return;
+  speechSynthesis.cancel();
+  const u = new SpeechSynthesisUtterance(text);
+  u.lang = 'en-GB'; u.rate = 1.0;
+  speechSynthesis.speak(u);
+}
+async function send(text) {
+  if (!text.trim()) return;
+  add(text, 'you');
+  input.value = '';
+  const res = await fetch('/api/chat', {
+    method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ phone, message: text })
+  });
+  const data = await res.json();
+  add(data.reply, 'ada');
+  speak(data.reply);
+  refreshBookings();
+}
+async function refreshBookings() {
+  const res = await fetch('/api/bookings?phone=' + encodeURIComponent(phone));
+  const list = await res.json();
+  document.getElementById('bookings').innerHTML = list.length
+    ? '<b>Your bookings (demo number):</b><ul>' + list.map(b =>
+        `<li>#${b.id} — ${b.doctor_name}, ${b.date} at ${b.time} (${b.patient_name})</li>`).join('') + '</ul>'
+    : '<i>No bookings yet on the demo number.</i>';
+}
+document.getElementById('send').onclick = () => send(input.value);
+input.addEventListener('keydown', e => { if (e.key === 'Enter') send(input.value); });
+document.querySelectorAll('.try button').forEach(b =>
+  b.onclick = () => send(b.dataset.say));
+document.getElementById('reset').onclick = async () => {
+  log.innerHTML = '';
+  await fetch('/api/chat', { method: 'POST', headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({ phone, message: 'reset' }) });
+  add("Hello, thank you for calling Ikeja Community Clinic. My name is Ada, your clinic assistant. I can book an appointment, check your booking, or answer questions about our doctors, opening hours and prices. How can I help you today?", 'ada');
+};
+document.getElementById('refresh').onclick = refreshBookings;
+// Mic: Web Speech API (Chrome/Edge)
+const micBtn = document.getElementById('mic');
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+if (SR) {
+  const rec = new SR();
+  rec.lang = 'en-GB'; rec.interimResults = false;
+  rec.onresult = e => send(e.results[0][0].transcript);
+  rec.onend = () => micBtn.classList.remove('on');
+  micBtn.onclick = () => { micBtn.classList.add('on'); rec.start(); };
+} else {
+  micBtn.style.display = 'none';
+}
+add("Hello, thank you for calling Ikeja Community Clinic. My name is Ada, your clinic assistant. I can book an appointment, check your booking, or answer questions about our doctors, opening hours and prices. How can I help you today?", 'ada');
+refreshBookings();
+</script>
+</body>
+</html>
